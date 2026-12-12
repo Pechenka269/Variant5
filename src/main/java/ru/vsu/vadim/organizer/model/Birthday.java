@@ -1,5 +1,7 @@
 package ru.vsu.vadim.organizer.model;
 
+import java.util.UUID;
+
 public class Birthday extends Event {
     private String name;
     private String birthHour;
@@ -7,6 +9,13 @@ public class Birthday extends Event {
 
     public Birthday(String date, String description, String name, String birthHour, String gift) {
         super(date, description);
+        this.name = name;
+        this.birthHour = birthHour;
+        this.gift = gift;
+    }
+
+    public Birthday(UUID id, String date, String description, String name, String birthHour, String gift) {
+        super(id, date, description);
         this.name = name;
         this.birthHour = birthHour;
         this.gift = gift;

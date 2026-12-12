@@ -1,0 +1,9 @@
+services:
+  db:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: organizer
+      POSTGRES_PASSWORD: organizer
+      POSTGRES_DB: organizer
+    ports:
+      - "5432:5432"

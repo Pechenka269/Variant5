@@ -1,11 +1,19 @@
 package ru.vsu.vadim.organizer.model;
 
+import java.util.UUID;
+
 public class Meeting extends Event {
     private String person;
     private String startTime;
 
     public Meeting(String date, String description, String person, String startTime) {
         super(date, description);
+        this.person = person;
+        this.startTime = startTime;
+    }
+
+    public Meeting(UUID id, String date, String description, String person, String startTime) {
+        super(id, date, description);
         this.person = person;
         this.startTime = startTime;
     }
