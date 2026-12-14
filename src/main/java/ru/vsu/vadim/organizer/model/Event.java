@@ -8,7 +8,12 @@ public abstract class Event {
     private String description;
 
     public Event(String date, String description) {
-        this.id = UUID.randomUUID();
+        this(UUID.randomUUID(), date, description);
+    }
+
+
+    public Event(UUID id, String date, String description) {
+        this.id = id;
         this.date = date;
         this.description = description;
     }
