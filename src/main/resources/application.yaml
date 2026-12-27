@@ -1,0 +1,14 @@
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8081}
+spring:
+  application:
+    name: organizer
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/organizer}
+    username: ${DB_USER:organizer}
+    password: ${DB_PASSWORD:organizer}
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8

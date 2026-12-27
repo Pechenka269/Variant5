@@ -4,7 +4,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ru.vsu.vadim.organizer.Main;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import ru.vsu.vadim.organizer.model.Birthday;
 import ru.vsu.vadim.organizer.model.Event;
 import ru.vsu.vadim.organizer.model.Meeting;
@@ -25,8 +27,12 @@ class EventRepositoryDatabaseImplTest {
 
     @BeforeAll
     static void initDatabase() {
-        dataSource = Main.createDataSource();
-        Main.initializeDatabase(dataSource);
+        var environment = System.getenv();
+        dataSource = new DriverManagerDataSource(
+                environment.getOrDefault("DB_URL", "jdbc:postgresql://localhost:5433/organizer"),
+                environment.getOrDefault("DB_USER", "organizer"),
+                environment.getOrDefault("DB_PASSWORD", "organizer"));
+        new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(dataSource);
     }
 
     @BeforeEach

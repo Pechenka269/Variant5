@@ -21,6 +21,11 @@ public class Birthday extends Event {
         this.gift = gift;
     }
 
+    @Override
+    public EventType getType() {
+        return EventType.BIRTHDAY;
+    }
+
     public String getName() {
         return name;
     }
@@ -55,3 +60,4 @@ public class Birthday extends Event {
                 " | Описание: " + getDescription();
     }
 }
+

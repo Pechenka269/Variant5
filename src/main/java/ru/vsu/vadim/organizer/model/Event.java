@@ -18,6 +18,8 @@ public abstract class Event {
         this.description = description;
     }
 
+    public abstract EventType getType();
+
     public UUID getId() {
         return id;
     }

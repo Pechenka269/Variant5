@@ -14,6 +14,17 @@ public class EventRepositoryInMemoryImpl implements EventRepository {
     }
 
 
+    @Override
+    public boolean update(Event event) {
+        for (int i = 0; i < events.size(); i++) {
+            if (events.get(i).getId().equals(event.getId())) {
+                events.set(i, event);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public List<Event> findAll() {
         return events;
     }

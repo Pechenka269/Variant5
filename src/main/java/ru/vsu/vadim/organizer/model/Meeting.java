@@ -18,6 +18,11 @@ public class Meeting extends Event {
         this.startTime = startTime;
     }
 
+    @Override
+    public EventType getType() {
+        return EventType.MEETING;
+    }
+
     public String getPerson() {
         return person;
     }

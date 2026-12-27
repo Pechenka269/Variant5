@@ -1,8 +1,10 @@
 plugins {
     id 'java'
+    id 'org.springframework.boot' version '4.1.2'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
-group = 'org.example'
+group = 'ru.vsu.vadim'
 version = '1.0-SNAPSHOT'
 
 repositories {
@@ -10,20 +12,31 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.postgresql:postgresql:42.7.7'
-    testImplementation platform('org.junit:junit-bom:6.0.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    runtimeOnly 'org.postgresql:postgresql'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-test {
-    useJUnitPlatform()
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
-tasks.withType(JavaCompile) {
+tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-tasks.withType(JavaExec) {
-    jvmArgs += "-Dfile.encoding=UTF-8"
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+    }
+}
+
+tasks.named('processResources') {
+    from('frontend/dist') {
+        into 'static'
+    }
 }

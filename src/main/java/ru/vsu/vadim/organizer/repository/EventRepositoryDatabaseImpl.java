@@ -1,143 +1,84 @@
 package ru.vsu.vadim.organizer.repository;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 import ru.vsu.vadim.organizer.model.Birthday;
 import ru.vsu.vadim.organizer.model.Event;
+import ru.vsu.vadim.organizer.model.EventType;
 import ru.vsu.vadim.organizer.model.Meeting;
 
 import javax.sql.DataSource;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Repository
 public class EventRepositoryDatabaseImpl implements EventRepository {
-
-    private static final String TYPE_BIRTHDAY = "BIRTHDAY";
-    private static final String TYPE_MEETING = "MEETING";
-
-    private final DataSource dataSource;
+    private final JdbcTemplate jdbc;
 
     public EventRepositoryDatabaseImpl(DataSource dataSource) {
-        this.dataSource = dataSource;
+        jdbc = new JdbcTemplate(dataSource);
     }
 
     @Override
     public void save(Event event) {
-        var query = "INSERT INTO event (id, type, date, description, name, birth_hour, gift, person, start_time) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        jdbc.update("""
+                INSERT INTO event (type, date, description, name, birth_hour, gift, person, start_time, id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, eventValues(event));
+    }
 
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(query)) {
-
-            statement.setObject(1, event.getId());
-            statement.setString(3, event.getDate());
-            statement.setString(4, event.getDescription());
-
-            if (event instanceof Birthday birthday) {
-                statement.setString(2, TYPE_BIRTHDAY);
-                statement.setString(5, birthday.getName());
-                statement.setString(6, birthday.getBirthHour());
-                statement.setString(7, birthday.getGift());
-                statement.setNull(8, java.sql.Types.VARCHAR);
-                statement.setNull(9, java.sql.Types.VARCHAR);
-            } else if (event instanceof Meeting meeting) {
-                statement.setString(2, TYPE_MEETING);
-                statement.setNull(5, java.sql.Types.VARCHAR);
-                statement.setNull(6, java.sql.Types.VARCHAR);
-                statement.setNull(7, java.sql.Types.VARCHAR);
-                statement.setString(8, meeting.getPerson());
-                statement.setString(9, meeting.getStartTime());
-            } else {
-                throw new IllegalArgumentException("Неизвестный тип события: " + event.getClass());
-            }
-
-            statement.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Не удалось сохранить событие", e);
-        }
+    @Override
+    public boolean update(Event event) {
+        return jdbc.update("""
+                UPDATE event
+                SET type = ?, date = ?, description = ?, name = ?, birth_hour = ?, gift = ?,
+                    person = ?, start_time = ?
+                WHERE id = ?
+                """, eventValues(event)) > 0;
     }
 
     @Override
     public List<Event> findAll() {
-        var query = "SELECT * FROM event ORDER BY date";
-
-        try (Connection connection = dataSource.getConnection();
-             Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery(query)) {
-
-            var events = new ArrayList<Event>();
-            while (resultSet.next()) {
-                events.add(mapEvent(resultSet));
-            }
-            return events;
-        } catch (SQLException e) {
-            throw new RuntimeException("Не удалось получить список событий", e);
-        }
+        return jdbc.query("SELECT * FROM event ORDER BY date, id", this::mapEvent);
     }
 
     @Override
     public Event findById(UUID id) {
-        var query = "SELECT * FROM event WHERE id = ?";
-
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(query)) {
-
-            statement.setObject(1, id);
-
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (resultSet.next()) {
-                    return mapEvent(resultSet);
-                }
-                return null;
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Не удалось найти событие", e);
-        }
+        return jdbc.query("SELECT * FROM event WHERE id = ?", this::mapEvent, id)
+                .stream().findFirst().orElse(null);
     }
 
     @Override
     public boolean deleteById(UUID id) {
-        var query = "DELETE FROM event WHERE id = ?";
-
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(query)) {
-
-            statement.setObject(1, id);
-            return statement.executeUpdate() > 0;
-        } catch (SQLException e) {
-            throw new RuntimeException("Не удалось удалить событие", e);
-        }
+        return jdbc.update("DELETE FROM event WHERE id = ?", id) > 0;
     }
 
-    private Event mapEvent(ResultSet resultSet) throws SQLException {
-        UUID id = resultSet.getObject("id", UUID.class);
-        String type = resultSet.getString("type");
-        String date = resultSet.getString("date");
-        String description = resultSet.getString("description");
+    private Object[] eventValues(Event event) {
+        Birthday birthday = event instanceof Birthday item ? item : null;
+        Meeting meeting = event instanceof Meeting item ? item : null;
+        return new Object[] {
+                event.getType().name(), event.getDate(), event.getDescription(),
+                birthday == null ? null : birthday.getName(),
+                birthday == null ? null : birthday.getBirthHour(),
+                birthday == null ? null : birthday.getGift(),
+                meeting == null ? null : meeting.getPerson(),
+                meeting == null ? null : meeting.getStartTime(),
+                event.getId()
+        };
+    }
 
-        if (TYPE_BIRTHDAY.equals(type)) {
-            return new Birthday(
-                    id,
-                    date,
-                    description,
-                    resultSet.getString("name"),
-                    resultSet.getString("birth_hour"),
-                    resultSet.getString("gift")
-            );
-        }
-        if (TYPE_MEETING.equals(type)) {
-            return new Meeting(
-                    id,
-                    date,
-                    description,
-                    resultSet.getString("person"),
-                    resultSet.getString("start_time")
-            );
-        }
-        throw new IllegalStateException("Неизвестный тип события в БД: " + type);
+    private Event mapEvent(ResultSet row, int rowNumber) throws SQLException {
+        UUID id = row.getObject("id", UUID.class);
+        String date = row.getString("date");
+        String description = row.getString("description");
+
+        return switch (EventType.valueOf(row.getString("type"))) {
+            case BIRTHDAY -> new Birthday(id, date, description,
+                    row.getString("name"), row.getString("birth_hour"), row.getString("gift"));
+            case MEETING -> new Meeting(id, date, description,
+                    row.getString("person"), row.getString("start_time"));
+        };
     }
 }

@@ -1,9 +1,19 @@
 services:
   db:
-    image: postgres:latest
+    image: postgres:17
     environment:
       POSTGRES_USER: organizer
       POSTGRES_PASSWORD: organizer
       POSTGRES_DB: organizer
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - organizer_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U organizer -d organizer"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  organizer_data:
